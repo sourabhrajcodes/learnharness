@@ -14,6 +14,7 @@ import type { PiEngine } from "../src/agent/models.ts";
 import { runPdfReaderAgent } from "../src/agent/subagents/pdf-reader.ts";
 import type { HeadlessApi, RenderPdfOptions } from "../src/agent/subagents/headless.ts";
 import type { ModelImageResizeOptions } from "../src/agent/image-processing/index.ts";
+import { tinyPdf } from "./helpers/tiny-pdf.ts";
 
 const FIXTURE = path.join(import.meta.dirname, "fixtures", "sample-3page.pdf");
 
@@ -197,6 +198,24 @@ describe("pdf-reader loop (faux engine)", () => {
 		assert.deepEqual(result.pagesConsulted, [1]);
 	});
 
+	it("truncated extraction does not count a page whose body falls past the cap", async (t) => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lh-pdf-trunc-"));
+		t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+		// Tuned so the page-2 header ends exactly at the 24,000-char cap and
+		// page 2's body is replaced by the truncation notice.
+		const runs = Array.from({ length: 344 }, (_, i) => ({ text: `line-${i}-` + "A".repeat(60), x: 20, y: 780 }));
+		const file = path.join(dir, "truncated.pdf");
+		fs.writeFileSync(file, tinyPdf([{ runs }, { runs: [{ text: "PAGE2BODY hello there", x: 20, y: 780 }] }]));
+		const engine = fauxEngine([
+			fauxAssistantMessage([fauxToolCall("pdf_extract", { pages: "all" }, { id: "e1" })], { stopReason: "toolUse" }),
+			fauxAssistantMessage([fauxText("Only page 1 was delivered (p. 1).")]),
+		]);
+		const result = await runPdfReaderAgent({ path: file, question: "summarize" }, { engine });
+		assert.equal(result.brief, "Only page 1 was delivered (p. 1).");
+		assert.deepEqual(result.pagesRead, [1]);
+		assert.deepEqual(result.pagesConsulted, [1]);
+	});
+
 	it("the unread-finish gate: a brief with zero consultation is bounced, not delivered", async () => {
 		let nudged = false;
 		const engine = fauxEngine([
@@ -220,6 +239,27 @@ describe("pdf-reader loop (faux engine)", () => {
 		// and the gate lets it through: search hits ARE genuine consultation
 		// the first (invention) answer must NOT be the delivered brief
 		assert.notEqual(result.brief, "The answer is 42, trust me.");
+	});
+
+	it("ignoring the unread reminder fails the job instead of delivering invention", async () => {
+		const engine = fauxEngine([
+			fauxAssistantMessage([fauxText("First invented answer.")]),
+			fauxAssistantMessage([fauxText("Second invented answer.")]),
+		]);
+		const result = await runPdfReaderAgent({ path: FIXTURE, question: "integral of x?" }, { engine });
+		assert.match(result.brief, /^PDF failed: the reader finished without consulting any page/);
+		assert.deepEqual(result.pagesRead, []);
+		assert.deepEqual(result.pagesConsulted, []);
+	});
+
+	it("the iteration limit never delivers an unconsulted brief", async () => {
+		const engine = fauxEngine([
+			fauxAssistantMessage([fauxText("The answer is 42, trust me.")]),
+		]);
+		const result = await runPdfReaderAgent({ path: FIXTURE, question: "integral of x?" }, { engine, maxIterations: 1 });
+		assert.match(result.brief, /^PDF failed: iteration limit \(1\) reached without consulting any page/);
+		assert.deepEqual(result.pagesRead, []);
+		assert.deepEqual(result.pagesConsulted, []);
 	});
 
 	it("the render path: images ride a user message after tool results; pages counted", async () => {

@@ -164,6 +164,16 @@ export function mergeFindings(
 	//    is the coverage ledger (nothing re-extracts) and the auditor's
 	//    equivalence links (re-encountered knowledge merges in).
 	const existingIds = new Set(ledgers.readNodes().map((n) => n.id));
+	// A local proposition id may never shadow an existing graph node id:
+	// resolution below maps local ids ahead of existing nodes, so such a
+	// collision would silently re-bind chain endpoints to a new node.
+	for (const p of findings.propositions) {
+		if (existingIds.has(p.id)) {
+			throw new Error(
+				`mergeFindings: proposition id "${p.id}" collides with an existing graph node id — use a fresh local id for a new proposition.`,
+			);
+		}
+	}
 	const mapping = new Map<string, string>();
 	const now = new Date().toISOString();
 	const linkOf = new Map(verdicts.links.map((l) => [l.id, l.linkTo]));
@@ -240,10 +250,12 @@ export function mergeFindings(
 		const conclusion = resolve(chain.conclusion);
 		if (conclusion === undefined) return; // unresolvable endpoint — skip
 		// Duplicate local ids resolving to one node (two phrasings of one
-		// premise) collapse; a premise equal to the conclusion is dropped.
-		const premises = [...new Set(chain.premises.map(resolve))].filter(
-			(p): p is string => p !== undefined && p !== conclusion,
-		);
+		// premise) collapse. A premise equal to the conclusion makes the
+		// assertion a tautology (A ∧ B ⇒ A): skip the whole chain, because
+		// dropping just that premise would invent B ⇒ A.
+		const resolved = chain.premises.map(resolve);
+		if (resolved.some((p) => p === conclusion)) return;
+		const premises = [...new Set(resolved.filter((p): p is string => p !== undefined))];
 		if (premises.length === 0) return; // a chain IS an argument — bare propositions ride the node ledger alone
 		const key = chainKey(premises, conclusion);
 		if (assertedByChat.has(key)) return; // this chat already asserted this argument
@@ -304,8 +316,10 @@ export function simplifyChains(lines: GraphChain[]): GraphChain[] {
 
 	// Ancestry over the FULL chain set: every node id reachable as a
 	// premise behind an id (A⟹X makes A an ancestor of X; [X,C]⟹Y makes
-	// both A and C ancestors of Y). This memoized, cycle-guarded walk ranks
-	// alternatives as before; ancestry does not prove that a chain can fire.
+	// both A and C ancestors of Y). A complete closure is memoized per id:
+	// a recursive walk that aborted on a cycle could cache an incomplete
+	// set and make the pass order-dependent. Ancestry does not prove that
+	// a chain can fire.
 	const premisesOf = new Map<string, string[][]>();
 	for (const line of lines) {
 		const bucket = premisesOf.get(line.conclusion);
@@ -313,19 +327,22 @@ export function simplifyChains(lines: GraphChain[]): GraphChain[] {
 		else bucket.push(line.premises);
 	}
 	const ancestryMemo = new Map<string, Set<string>>();
-	const ancestry = (id: string, visiting: Set<string>): Set<string> => {
+	const ancestry = (id: string): Set<string> => {
 		const memo = ancestryMemo.get(id);
 		if (memo !== undefined) return memo;
 		const out = new Set<string>();
-		if (visiting.has(id)) return out;
-		visiting.add(id);
-		for (const premises of premisesOf.get(id) ?? []) {
-			for (const premise of premises) {
-				out.add(premise);
-				for (const ancestor of ancestry(premise, visiting)) out.add(ancestor);
+		const seen = new Set<string>([id]);
+		const stack = [id];
+		while (stack.length > 0) {
+			for (const premises of premisesOf.get(stack.pop()!) ?? []) {
+				for (const premise of premises) {
+					out.add(premise);
+					if (seen.has(premise)) continue;
+					seen.add(premise);
+					stack.push(premise);
+				}
 			}
 		}
-		visiting.delete(id);
 		ancestryMemo.set(id, out);
 		return out;
 	};
@@ -399,7 +416,7 @@ export function simplifyChains(lines: GraphChain[]): GraphChain[] {
 				if (k.premises.every((p) => candidateSet.has(p))) return true;
 				const covered = new Set(k.premises);
 				for (const p of k.premises) {
-					for (const ancestor of ancestry(p, new Set())) covered.add(ancestor);
+					for (const ancestor of ancestry(p)) covered.add(ancestor);
 				}
 				return candidate.premises.every((p) => covered.has(p));
 			});
