@@ -20,19 +20,29 @@ LearnHarness uses AI agents to plan and teach lessons from your current understa
 
 Instead of just giving you an explanation, it uses your answers and thinking to decide what you need next. Teaching builds understanding one reasoning step at a time. Practice makes it usable. A persistent knowledge graph carries it across sessions.
 
-> **Fork notes.** This fork carries three focused fixes, open upstream as pull requests: [#1546](https://github.com/amosblomqvist/learnharness/pull/1546) (escaped code fences), [#1547](https://github.com/amosblomqvist/learnharness/pull/1547) (Claude Code bridge path), and [#1548](https://github.com/amosblomqvist/learnharness/pull/1548) (PDF `pages: "all"`).
+> **Fork notes.** This fork carries **13 focused fixes**, each open upstream as a pull request: [#1546](https://github.com/amosblomqvist/learnharness/pull/1546)–[#1558](https://github.com/amosblomqvist/learnharness/pull/1558).
 
 ## Fixes in this fork
 
-All three fixes are merged on this fork's `main`:
+All 13 fixes are merged on this fork's `main`:
 
-| Fix | Files | Tests |
-| --- | --- | --- |
-| Escaped code fences with bare `"` decode as one JSON-string layer; quiz, copy and saved answers keep the original source. | `src/core/content-reader.ts`, `docs/tool-content-recovery.md` | `tests/escaped-code-recovery.test.tsx`, `tests/content-recovery.test.ts` |
-| The Claude Code tool bridge advertises `/bridge` instead of `/mcp`, avoiding endpoint-security rewrites of loopback responses. | `src/agent/claude-code/tool-bridge.ts` | `tests/claude-code-tool-bridge.test.ts`, `tests/claude-code-stream.test.ts` |
-| PDF reader: `pages: "all"` renders the first batch from page 1, and extraction counts only pages present in the delivered text. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts`, `tests/pdf-ops.test.ts` |
+| PR | Fix | Files | Tests |
+| --- | --- | --- | --- |
+| [#1546](https://github.com/amosblomqvist/learnharness/pull/1546) | Escaped code fences with bare `"` decode as one JSON-string layer; quiz, copy and saved answers keep the original source. | `src/core/content-reader.ts`, `docs/tool-content-recovery.md` | `tests/escaped-code-recovery.test.tsx`, `tests/content-recovery.test.ts` |
+| [#1547](https://github.com/amosblomqvist/learnharness/pull/1547) | Claude Code tool bridge advertises `/bridge` instead of `/mcp`, avoiding endpoint-security rewrites of loopback responses. | `src/agent/claude-code/tool-bridge.ts` | `tests/claude-code-tool-bridge.test.ts`, `tests/claude-code-stream.test.ts` |
+| [#1548](https://github.com/amosblomqvist/learnharness/pull/1548) | PDF `pages: "all"` renders from page 1 and counts only delivered pages; cut-off page headers are dropped before truncation. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts`, `tests/pdf-ops.test.ts` |
+| [#1549](https://github.com/amosblomqvist/learnharness/pull/1549) | PDF reader never delivers a brief after an ignored unread reminder or an unconsulted iteration limit. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts` |
+| [#1550](https://github.com/amosblomqvist/learnharness/pull/1550) | Graph chain simplification is deterministic and idempotent; resolved tautologies are skipped, not rewritten. | `src/core/graph.ts` | `tests/extraction.test.ts`, `tests/graph.test.ts` |
+| [#1551](https://github.com/amosblomqvist/learnharness/pull/1551) | Wrapped, quoted, Markdown-link, TeX and relative paths stay out of document-escape decoding. | `src/core/content-reader.ts` | `tests/content-recovery.test.ts` |
+| [#1552](https://github.com/amosblomqvist/learnharness/pull/1552) | Compaction projection counts new input and applies Retry omissions even with no side updates. | `src/server/chat-handler.ts` | `tests/retry-failed-turn.test.ts` |
+| [#1553](https://github.com/amosblomqvist/learnharness/pull/1553) | Coverage popover denominates by extractable messages, not learner/tool records. | `components/extraction-coverage.tsx` | `tests/render-extraction-coverage.test.tsx` |
+| [#1554](https://github.com/amosblomqvist/learnharness/pull/1554) | PDF search rejects empty queries, clamps `context_lines` to 0–8 and caps researcher hits at 40. | `src/agent/subagents/pdf-ops.ts`, `src/agent/tools/pdf-read.ts` | `tests/pdf-ops.test.ts`, `tests/researcher-pdf.test.ts` |
+| [#1555](https://github.com/amosblomqvist/learnharness/pull/1555) | Legacy display math stays inside blockquotes and list items. | `src/core/math-delims.ts` | `tests/render-markdown.test.tsx` |
+| [#1556](https://github.com/amosblomqvist/learnharness/pull/1556) | Inline layout recovery is idempotent; TeX comment text is not layout evidence. | `src/core/content-reader.ts` | `tests/content-recovery.test.ts` |
+| [#1557](https://github.com/amosblomqvist/learnharness/pull/1557) | Failed question/problem dismissal rolls back the optimistic tail entry and reconciles canonical truth. | `components/session-core.ts` | `tests/session-core.test.ts` |
+| [#1558](https://github.com/amosblomqvist/learnharness/pull/1558) | Local proposition ids colliding with existing graph nodes are rejected with a retryable error. | `src/agent/subagents/extraction.ts`, `src/core/graph.ts` | `tests/extraction.test.ts`, `tests/graph.test.ts` |
 
-Focused suites and `npm run typecheck` / `npm run lint` pass locally.
+Focused suites, `npm run typecheck` and `npm run lint` pass locally; the full Linux test suite passes in WSL except one pre-existing Shiki-color test that also fails on clean `upstream/main` in that environment.
 
 ![LearnHarness teaching session](docs/assets/teaching-session.png)
 
