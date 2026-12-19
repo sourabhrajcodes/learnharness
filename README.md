@@ -20,7 +20,9 @@ LearnHarness uses AI agents to plan and teach lessons from your current understa
 
 Instead of just giving you an explanation, it uses your answers and thinking to decide what you need next. Teaching builds understanding one reasoning step at a time. Practice makes it usable. A persistent knowledge graph carries it across sessions.
 
-> **Fork notes.** This fork carries **41 focused fixes**, each open upstream as a pull request (PRs #1546?#1587).
+> **Fork notes.** This fork carries **41 focused fixes**, each open upstream as a pull request (PRs #1546–#1587).
+>
+> **Windows x64 installer:** [v0.9.2-fixes release](https://github.com/sourabhrajcodes/learnharness/releases/tag/v0.9.2-fixes) — download `LearnHarness-0.9.2-x64-setup.exe` (unsigned; built from `main` by GitHub Actions run [50511851740](https://github.com/sourabhrajcodes/learnharness/actions/runs/50511851740)).
 
 ## Fixes in this fork
 
