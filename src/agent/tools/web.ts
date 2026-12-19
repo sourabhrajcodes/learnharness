@@ -51,6 +51,14 @@ function truncate(text: string): string {
 	return `${text.slice(0, MAX_CONTENT_CHARS)}\n\n[Truncated at ${MAX_CONTENT_CHARS} characters]`;
 }
 
+function parsedPathname(url: string): string {
+	try {
+		return new URL(url).pathname;
+	} catch {
+		return "";
+	}
+}
+
 /** Jina Reader fallback for JS-rendered pages (no deps — plain fetch). */
 async function fetchViaJina(url: string, toolSignal?: AbortSignal): Promise<string | null> {
 	const signal = requestSignal(toolSignal, FETCH_TIMEOUT_MS);
@@ -107,14 +115,27 @@ async function fetchAndExtract(url: string, toolSignal?: AbortSignal): Promise<s
 	// "ill-formed request" case: the SITE answered, we just relayed it).
 	const sourceLine = `Source: ${resp.url || url} (HTTP ${resp.status})`;
 
+	const finalUrl = resp.url || url;
 	const contentType = (resp.headers.get("content-type") ?? "").toLowerCase();
-	if (contentType.includes("application/pdf")) {
+	const pdfPointer = "web_fetch: this URL is a PDF document — call web_fetch_pdf on it to download and read it.";
+	if (contentType.includes("application/pdf") || /\.pdf$/i.test(parsedPathname(finalUrl))) {
 		// Pointer, not dead-end (researcher PDF wave, 2026-10-07): the
 		// researcher's web_fetch_pdf tool downloads + triages PDFs.
 		void resp.body?.cancel().catch(() => undefined);
-		return `web_fetch: this URL is a PDF document — call web_fetch_pdf on it to download and read it.`;
+		return pdfPointer;
 	}
-	if (/image\/|audio\/|video\/|zip|octet-stream/.test(contentType)) {
+	if (contentType.includes("octet-stream")) {
+		const length = Number(resp.headers.get("content-length") ?? 0);
+		if (length > MAX_RESPONSE_BYTES) {
+			void resp.body?.cancel().catch(() => undefined);
+			throw new Error("Response too large");
+		}
+		const bytes = new Uint8Array(await readResponseBytes(resp, signal));
+		if (bytes.length > MAX_RESPONSE_BYTES) throw new Error("Response too large");
+		if (new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-") return pdfPointer;
+		throw new Error(`Unsupported content type: ${contentType.split(";")[0]}`);
+	}
+	if (/image\/|audio\/|video\/|zip/.test(contentType)) {
 		void resp.body?.cancel().catch(() => undefined);
 		throw new Error(`Unsupported content type: ${contentType.split(";")[0]}`);
 	}

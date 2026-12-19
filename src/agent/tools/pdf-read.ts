@@ -127,8 +127,9 @@ export function createPdfReadTools(dir: string): Record<string, AgentTool<any>> 
 						void resp.body?.cancel().catch(() => undefined);
 						throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
 					}
+					const finalUrl = resp.url || url;
 					const contentType = resp.headers.get("content-type") ?? "";
-					if (!/application\/pdf/i.test(contentType) && !/\.pdf(\?|$)/i.test(parsedPathname(url))) {
+					if (!/application\/(?:pdf|octet-stream)/i.test(contentType) && !/\.pdf$/i.test(parsedPathname(finalUrl))) {
 						void resp.body?.cancel().catch(() => undefined);
 						throw new Error(`Not a PDF (content-type ${contentType.split(";")[0] || "unknown"})`);
 					}
@@ -140,7 +141,7 @@ export function createPdfReadTools(dir: string): Record<string, AgentTool<any>> 
 					const bytes = await readResponseBytes(resp, signal);
 					if (bytes.length === 0) throw new Error("Empty response");
 					if (bytes.length > MAX_PDF_BYTES) throw new Error("PDF too large (over 25 MB)");
-					const filePath = path.join(/* turbopackIgnore: true */ dir, pdfFileName(url));
+					const filePath = path.join(/* turbopackIgnore: true */ dir, pdfFileName(finalUrl));
 					await fs.writeFile(filePath, bytes);
 					try {
 						await pdfProbe(filePath);
