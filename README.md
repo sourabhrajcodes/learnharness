@@ -20,29 +20,57 @@ LearnHarness uses AI agents to plan and teach lessons from your current understa
 
 Instead of just giving you an explanation, it uses your answers and thinking to decide what you need next. Teaching builds understanding one reasoning step at a time. Practice makes it usable. A persistent knowledge graph carries it across sessions.
 
-> **Fork notes.** This fork carries **13 focused fixes**, each open upstream as a pull request: [#1546](https://github.com/amosblomqvist/learnharness/pull/1546)–[#1558](https://github.com/amosblomqvist/learnharness/pull/1558).
+> **Fork notes.** This fork carries **41 focused fixes**, each open upstream as a pull request (PRs #1546?#1587).
 
 ## Fixes in this fork
 
-All 13 fixes are merged on this fork's `main`:
+All 41 fixes are merged on this fork's `main`, each open upstream as a pull request:
 
-| PR | Fix | Files | Tests |
-| --- | --- | --- | --- |
-| [#1546](https://github.com/amosblomqvist/learnharness/pull/1546) | Escaped code fences with bare `"` decode as one JSON-string layer; quiz, copy and saved answers keep the original source. | `src/core/content-reader.ts`, `docs/tool-content-recovery.md` | `tests/escaped-code-recovery.test.tsx`, `tests/content-recovery.test.ts` |
-| [#1547](https://github.com/amosblomqvist/learnharness/pull/1547) | Claude Code tool bridge advertises `/bridge` instead of `/mcp`, avoiding endpoint-security rewrites of loopback responses. | `src/agent/claude-code/tool-bridge.ts` | `tests/claude-code-tool-bridge.test.ts`, `tests/claude-code-stream.test.ts` |
-| [#1548](https://github.com/amosblomqvist/learnharness/pull/1548) | PDF `pages: "all"` renders from page 1 and counts only delivered pages; cut-off page headers are dropped before truncation. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts`, `tests/pdf-ops.test.ts` |
-| [#1549](https://github.com/amosblomqvist/learnharness/pull/1549) | PDF reader never delivers a brief after an ignored unread reminder or an unconsulted iteration limit. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts` |
-| [#1550](https://github.com/amosblomqvist/learnharness/pull/1550) | Graph chain simplification is deterministic and idempotent; resolved tautologies are skipped, not rewritten. | `src/core/graph.ts` | `tests/extraction.test.ts`, `tests/graph.test.ts` |
-| [#1551](https://github.com/amosblomqvist/learnharness/pull/1551) | Wrapped, quoted, Markdown-link, TeX and relative paths stay out of document-escape decoding. | `src/core/content-reader.ts` | `tests/content-recovery.test.ts` |
-| [#1552](https://github.com/amosblomqvist/learnharness/pull/1552) | Compaction projection counts new input and applies Retry omissions even with no side updates. | `src/server/chat-handler.ts` | `tests/retry-failed-turn.test.ts` |
-| [#1553](https://github.com/amosblomqvist/learnharness/pull/1553) | Coverage popover denominates by extractable messages, not learner/tool records. | `components/extraction-coverage.tsx` | `tests/render-extraction-coverage.test.tsx` |
-| [#1554](https://github.com/amosblomqvist/learnharness/pull/1554) | PDF search rejects empty queries, clamps `context_lines` to 0–8 and caps researcher hits at 40. | `src/agent/subagents/pdf-ops.ts`, `src/agent/tools/pdf-read.ts` | `tests/pdf-ops.test.ts`, `tests/researcher-pdf.test.ts` |
-| [#1555](https://github.com/amosblomqvist/learnharness/pull/1555) | Legacy display math stays inside blockquotes and list items. | `src/core/math-delims.ts` | `tests/render-markdown.test.tsx` |
-| [#1556](https://github.com/amosblomqvist/learnharness/pull/1556) | Inline layout recovery is idempotent; TeX comment text is not layout evidence. | `src/core/content-reader.ts` | `tests/content-recovery.test.ts` |
-| [#1557](https://github.com/amosblomqvist/learnharness/pull/1557) | Failed question/problem dismissal rolls back the optimistic tail entry and reconciles canonical truth. | `components/session-core.ts` | `tests/session-core.test.ts` |
-| [#1558](https://github.com/amosblomqvist/learnharness/pull/1558) | Local proposition ids colliding with existing graph nodes are rejected with a retryable error. | `src/agent/subagents/extraction.ts`, `src/core/graph.ts` | `tests/extraction.test.ts`, `tests/graph.test.ts` |
+| PR | Fix |
+| --- | --- |
+| [#1546](https://github.com/amosblomqvist/learnharness/pull/1546) | fix(markdown): [Design proposal] recover escaped code fences with unescaped double quotes |
+| [#1547](https://github.com/amosblomqvist/learnharness/pull/1547) | fix(claude-code): advertise the tool bridge at /bridge instead of /mcp |
+| [#1548](https://github.com/amosblomqvist/learnharness/pull/1548) | fix(pdf-reader): handle pages 'all' in render and extraction |
+| [#1549](https://github.com/amosblomqvist/learnharness/pull/1549) | fix(pdf-reader): never deliver an unconsulted brief after the unread reminder |
+| [#1550](https://github.com/amosblomqvist/learnharness/pull/1550) | fix(graph): keep chain simplification deterministic and skip resolved tautologies |
+| [#1551](https://github.com/amosblomqvist/learnharness/pull/1551) | fix(content): keep wrapped and relative paths out of document-escape decoding |
+| [#1552](https://github.com/amosblomqvist/learnharness/pull/1552) | fix(retry): project new input and retry omissions before compaction |
+| [#1553](https://github.com/amosblomqvist/learnharness/pull/1553) | fix(ui): count only extractable messages in the coverage popover |
+| [#1554](https://github.com/amosblomqvist/learnharness/pull/1554) | fix(pdf): bound search results and reject empty queries |
+| [#1555](https://github.com/amosblomqvist/learnharness/pull/1555) | fix(math): keep legacy display math inside blockquotes and list items |
+| [#1556](https://github.com/amosblomqvist/learnharness/pull/1556) | fix(content): keep layout recovery idempotent and ignore TeX comments as evidence |
+| [#1557](https://github.com/amosblomqvist/learnharness/pull/1557) | fix(session): roll back optimistic dismissal when the write fails |
+| [#1558](https://github.com/amosblomqvist/learnharness/pull/1558) | fix(extraction): reject local proposition ids that collide with existing nodes |
+| [#1560](https://github.com/amosblomqvist/learnharness/pull/1560) | fix(store): validate chat records before reading or writing them |
+| [#1561](https://github.com/amosblomqvist/learnharness/pull/1561) | fix(settings): reject prototype-keyed section names |
+| [#1562](https://github.com/amosblomqvist/learnharness/pull/1562) | fix(compaction): ignore compaction markers with malformed details |
+| [#1563](https://github.com/amosblomqvist/learnharness/pull/1563) | fix(compaction): count projected marker images in token estimates |
+| [#1564](https://github.com/amosblomqvist/learnharness/pull/1564) | fix(keys): ignore empty environment variables as keys |
+| [#1565](https://github.com/amosblomqvist/learnharness/pull/1565) | fix(costs): keep unreported stage tokens undefined |
+| [#1566](https://github.com/amosblomqvist/learnharness/pull/1566) | fix(catalog): isolate malformed provider shards on restore |
+| [#1567](https://github.com/amosblomqvist/learnharness/pull/1567) | fix(web): accept short readable HTML and match media types case-insensitively |
+| [#1568](https://github.com/amosblomqvist/learnharness/pull/1568) | fix(steer): make repeated steer ids idempotent |
+| [#1569](https://github.com/amosblomqvist/learnharness/pull/1569) | fix(read): do not count a phantom line after a trailing newline |
+| [#1570](https://github.com/amosblomqvist/learnharness/pull/1570) | fix(plugins): let Enter activate the collapsed question bar |
+| [#1571](https://github.com/amosblomqvist/learnharness/pull/1571) | fix(settings): revert transcript width when the save is refused |
+| [#1572](https://github.com/amosblomqvist/learnharness/pull/1572) | fix(practice): do not silently strip malformed problem targets |
+| [#1573](https://github.com/amosblomqvist/learnharness/pull/1573) | fix(notes): reject whitespace-only folder segments in import paths |
+| [#1574](https://github.com/amosblomqvist/learnharness/pull/1574) | fix(graph): report missing nodes before the extraction gate |
+| [#1575](https://github.com/amosblomqvist/learnharness/pull/1575) | fix(search): validate Tavily and Brave hits through the shared sanitizer |
+| [#1576](https://github.com/amosblomqvist/learnharness/pull/1576) | fix(jobs): keep listing healthy jobs beside a malformed job file |
+| [#1577](https://github.com/amosblomqvist/learnharness/pull/1577) | fix(fs): decode UTF-16 BOM text in read and grep |
+| [#1578](https://github.com/amosblomqvist/learnharness/pull/1578) | fix(session-notes): keep block spans from overlapping the next line |
+| [#1579](https://github.com/amosblomqvist/learnharness/pull/1579) | fix(drawing-pad): acknowledge only the matching duplicate pose call |
+| [#1580](https://github.com/amosblomqvist/learnharness/pull/1580) | fix(flashcards): ignore cancel for already-terminal batches |
+| [#1581](https://github.com/amosblomqvist/learnharness/pull/1581) | fix(side-chat): keep a pending side question alive when reopening the same thread |
+| [#1582](https://github.com/amosblomqvist/learnharness/pull/1582) | fix(plans): allow nested brackets and parentheses in mermaid titles |
+| [#1583](https://github.com/amosblomqvist/learnharness/pull/1583) | fix(plans): show a new inline plan when plan_init reuses a call id |
+| [#1584](https://github.com/amosblomqvist/learnharness/pull/1584) | fix(graph): expose and purge chain-only sources after preserve-graph deletion |
+| [#1585](https://github.com/amosblomqvist/learnharness/pull/1585) | fix(tools): honor tool abort signals in web fetch and search |
+| [#1586](https://github.com/amosblomqvist/learnharness/pull/1586) | fix(fs): normalize local admin-share aliases in the path guard |
+| [#1587](https://github.com/amosblomqvist/learnharness/pull/1587) | fix(web): recognize PDF responses by final URL and content sniff |
 
-Focused suites, `npm run typecheck` and `npm run lint` pass locally; the full Linux test suite passes in WSL except one pre-existing Shiki-color test that also fails on clean `upstream/main` in that environment.
+Focused suites, `npm run typecheck` and `npm run lint` pass locally. The combined Linux suite passes in WSL except two known load/environment flakes: `host-markdown`'s Shiki color assertion (also fails on clean `upstream/main` there) and a `plugin-highlight-code` grammar-load timeout (passes 11/11 standalone).
 
 ![LearnHarness teaching session](docs/assets/teaching-session.png)
 
