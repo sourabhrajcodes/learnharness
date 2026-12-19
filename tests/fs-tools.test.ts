@@ -321,6 +321,13 @@ describe("find (pi port)", () => {
 		assert.match(out, /\[2 results limit reached\]/);
 	});
 
+	it("exact result limit has no notice; one more match is truncated", async () => {
+		const exact = await runText(findTool, { pattern: "*.md", path: FIXTURE, limit: 2 });
+		assert.deepEqual(exact.split("\n").sort(), ["notes/calculus.md", "notes/sub/hidden.md"]);
+		const limited = await runText(findTool, { pattern: "*.md", path: FIXTURE, limit: 1 });
+		assert.match(limited, /^(notes\/calculus\.md|notes\/sub\/hidden\.md)\n\n\[1 results limit reached\]$/);
+	});
+
 	it("no-match message matches pi", async () => {
 		const out = await runText(findTool, { pattern: "*.nomatch", path: FIXTURE });
 		assert.equal(out, "No files found matching pattern");
@@ -372,6 +379,31 @@ describe("grep (pi port)", () => {
 		assert.match(limited, /\[1 matches limit reached\]/);
 	});
 
+	it("exact match limit has no notice; one more match is truncated", async () => {
+		const root = await fs.mkdtemp(path.join(os.tmpdir(), "lh-fs-grep-limit-"));
+		try {
+			await fs.writeFile(path.join(root, "a.txt"), "needle\n");
+			await fs.writeFile(path.join(root, "b.txt"), "other\n");
+			assert.equal(await runText(grepTool, { pattern: "needle", path: root, limit: 1 }), "a.txt:1: needle");
+			assert.equal(await runText(grepTool, { pattern: "needle", path: path.join(root, "a.txt"), limit: 1 }), "a.txt:1: needle");
+			await fs.writeFile(path.join(root, "c.txt"), "needle too\n");
+			const limited = await runText(grepTool, { pattern: "needle", path: root, limit: 1 });
+			assert.match(limited, /^(a|c)\.txt:1: needle( too)?\n\n\[1 matches limit reached\]$/);
+		} finally {
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
+
+	it("single-file search honors glob", async () => {
+		const file = path.join(FIXTURE, "notes", "calculus.md");
+		const excluded = await runText(grepTool, { pattern: "derivative", path: file, glob: "*.ts" });
+		assert.equal(excluded, "No matches found", "non-matching glob skips the file");
+		const included = await runText(grepTool, { pattern: "derivative", path: file, glob: "*.md" });
+		assert.match(included, /^calculus\.md:2: /, "matching glob searches the file");
+		const unfiltered = await runText(grepTool, { pattern: "derivative", path: file });
+		assert.match(unfiltered, /^calculus\.md:2: /, "no glob is unchanged");
+	});
+
 	it("no-match message matches pi", async () => {
 		const out = await runText(grepTool, { pattern: "zzzz", path: FIXTURE });
 		assert.equal(out, "No matches found");
@@ -390,6 +422,22 @@ describe("grep (pi port)", () => {
 			assert.match(out, /le\.txt:2: needle line/);
 			assert.match(out, /be\.txt:2: needle line/);
 			assert.doesNotMatch(out, /no-bom\.bin/);
+		} finally {
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
+
+	it("normalizes CRLF but keeps lone CR as content, matching read's line numbers", async () => {
+		const root = await fs.mkdtemp(path.join(os.tmpdir(), "lh-fs-cr-"));
+		try {
+			const cr = path.join(root, "cr.txt");
+			const crlf = path.join(root, "crlf.txt");
+			await fs.writeFile(cr, "one\rtwo\rthree\n");
+			await fs.writeFile(crlf, "one\r\ntwo\r\nthree\r\n");
+			const crOut = await runText(grepTool, { pattern: "two", path: cr });
+			assert.equal(crOut, "cr.txt:1: one\rtwo\rthree", "lone CR stays on line 1");
+			const crlfOut = await runText(grepTool, { pattern: "two", path: crlf });
+			assert.equal(crlfOut, "crlf.txt:2: two", "CRLF still splits lines");
 		} finally {
 			await fs.rm(root, { recursive: true, force: true });
 		}

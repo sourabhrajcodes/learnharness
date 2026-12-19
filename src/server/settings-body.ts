@@ -29,7 +29,7 @@ import type {
 	ModelSlot,
 	RoleModelOverride,
 } from "../core/settings.ts";
-import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, DISCLOSURE_KINDS, EXTRACTION_CHUNK_TOKENS_FLOOR, isTranscriptMaxWidth, MODEL_SLOTS, TRANSCRIPT_WIDTH_MAX_REM, TRANSCRIPT_WIDTH_MIN_REM } from "../core/settings.ts";
+import { BACKGROUND_MODEL_ROLES, CACHE_RETENTIONS, COMPACTION_THRESHOLD_FLOOR, CUSTOM_MODEL_PIN_FLOOR, DISCLOSURE_KINDS, EXTRACTION_CHUNK_TOKENS_FLOOR, isTranscriptMaxWidth, MODEL_SLOTS, THINKING_LEVELS, TRANSCRIPT_WIDTH_MAX_REM, TRANSCRIPT_WIDTH_MIN_REM } from "../core/settings.ts";
 import { WRITABLE_TOOL_KEYS } from "../core/pending.ts";
 import { isSearchEngineId, SEARCH_ENGINES } from "../core/search.ts";
 import { isDictationLanguage, isDictationEngineId, isGroqDictationModel } from "../core/dictation.ts";
@@ -134,8 +134,8 @@ function parseRoleOverride(value: unknown, role: string): { ok: true; override: 
 		};
 	}
 	if (raw.thinkingLevel !== undefined) {
-		if (typeof raw.thinkingLevel !== "string") {
-			return { ok: false, error: `${role}.thinkingLevel must be a string` };
+		if (typeof raw.thinkingLevel !== "string" || !(THINKING_LEVELS as readonly string[]).includes(raw.thinkingLevel)) {
+			return { ok: false, error: `${role}.thinkingLevel must be one of ${THINKING_LEVELS.join(", ")}` };
 		}
 		override.thinkingLevel = raw.thinkingLevel as ThinkingLevel;
 	}
@@ -155,9 +155,10 @@ function parseBooleanMap(value: unknown, field: string): { map?: Record<string, 
 	return { map: out };
 }
 
-/** agent: { workerRequestConcurrency?, models?, tools?, prompts? } — model/thinking validity against
- *  the catalog is checked by the route (validateChatSettings discipline);
- *  prompt switch-on membership is checked by the route (needs the store). */
+/** agent: { workerRequestConcurrency?, models?, tools?, prompts? } — model
+ *  validity against the catalog is checked by the route (validateAgentSettings
+ *  discipline) and thinking levels clamp there (clampAgentLevels); prompt
+ *  switch-on membership is checked by the route (needs the store). */
 export function parseAgentSettingsBody(body: unknown): SettingsBodyResult<AgentSettings> {
 	const raw = asRecord(body);
 	if (!raw) return { ok: false, error: "Invalid JSON body" };
@@ -325,6 +326,12 @@ export function parseAppearanceSettingsBody(body: unknown): SettingsBodyResult<A
 		}
 		settings.adaptiveQuestions = raw.adaptiveQuestions;
 	}
+	if (raw.startConfidenceUnset !== undefined) {
+		if (typeof raw.startConfidenceUnset !== "boolean") {
+			return { ok: false, error: "startConfidenceUnset must be a boolean" };
+		}
+		settings.startConfidenceUnset = raw.startConfidenceUnset;
+	}
 	if (raw.mdRendering !== undefined) {
 		const md = asRecord(raw.mdRendering);
 		if (!md) return { ok: false, error: "mdRendering must be an object" };
@@ -489,6 +496,7 @@ export function parseDictationSettingsBody(body: unknown): SettingsBodyResult<Di
 	if (raw.groqModel !== undefined && !isGroqDictationModel(raw.groqModel)) return { ok: false, error: "Unsupported Groq dictation model" };
 	if (raw.customBaseUrl !== undefined && (typeof raw.customBaseUrl !== "string" || raw.customBaseUrl.length > 2048 || (raw.customBaseUrl.trim() && !normalizeBaseUrl(raw.customBaseUrl)))) return { ok: false, error: "Invalid transcription server base URL" };
 	if (raw.customModel !== undefined && (typeof raw.customModel !== "string" || raw.customModel.length > 256)) return { ok: false, error: "Invalid transcription model name" };
+	if (raw.showButton !== undefined && typeof raw.showButton !== "boolean") return { ok: false, error: "showButton must be true or false" };
 	return { ok: true, settings: sanitizeDictationSettings(raw) };
 }
 

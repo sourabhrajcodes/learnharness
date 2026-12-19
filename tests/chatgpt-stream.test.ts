@@ -9,6 +9,7 @@ import { backgroundCaptureDir, backgroundCaptureStream, createBackgroundCapture 
 import { piModels, piEngineForSpec } from "../src/agent/models.ts";
 import { chatGPTAbortController, chatGPTModels, refreshChatGPTModels } from "../src/agent/chatgpt-bridge.ts";
 import { CHATGPT_IMAGE_BYTE_BUDGET, chatGPTHistory, chatGPTPayload, chatGPTStreamError, trimChatGPTImagesToBudget } from "../src/agent/chatgpt-stream.ts";
+import { runSubagent } from "../src/agent/subagents/pi-run.ts";
 import { refreshConnectionCatalog } from "../src/server/model-catalog.ts";
 
 const originalSend = Object.getOwnPropertyDescriptor(process, "send");
@@ -198,6 +199,26 @@ test("request-too-large errors are actionable without echoing provider details",
 	assert.equal(logged.mock.callCount(), 0, "provider error must not be logged");
 });
 
+test("provider error classes match case-insensitively", () => {
+	const cases: [lower: string, capitalised: string, expected: string][] = [
+		["quota exceeded", "Quota exceeded", "ChatGPT plan usage limit reached."],
+		["subscription_sharing_usage_limit_exceeded", "SUBSCRIPTION_SHARING_USAGE_LIMIT_EXCEEDED", "ChatGPT plan usage limit reached."],
+		["permission denied", "Permission denied", "ChatGPT plan permission is missing."],
+		["missing scope", "Missing Scope", "ChatGPT plan permission is missing."],
+		["authorization_context", "AUTHORIZATION_CONTEXT", "ChatGPT plan permission is missing."],
+		["expired session", "Session Expired", "Your ChatGPT session expired."],
+		["invalid_grant", "INVALID_GRANT", "Your ChatGPT session expired."],
+		["invalid_user", "INVALID_USER", "Your ChatGPT session expired."],
+		["account not eligible", "Account not eligible", "This ChatGPT account or workspace does not permit this request."],
+		["eligible", "Eligible", "This ChatGPT account or workspace does not permit this request."],
+	];
+	for (const [lower, capitalised, expected] of cases) {
+		assert.ok(chatGPTStreamError(lower).startsWith(expected), lower);
+		assert.ok(chatGPTStreamError(capitalised).startsWith(expected), capitalised);
+		assert.equal(chatGPTStreamError(capitalised), chatGPTStreamError(lower), capitalised);
+	}
+});
+
 test("OAuth failure and background denial NEVER use ambient OPENAI_API_KEY", async () => {
 	requests = [];
 	for (const error of ["expired ChatGPT session", "Background use is off", "catalog unavailable", "quota exceeded"]) {
@@ -207,6 +228,27 @@ test("OAuth failure and background denial NEVER use ambient OPENAI_API_KEY", asy
 	}
 	leaseError = null;
 	assert.equal(requests.length, 0);
+});
+
+test("a helper refused before dispatch reports no phantom usage, but a committed fetch failure still counts", async () => {
+	requests = []; leaseError = "quota exceeded";
+	let usage = 0, steps = 0;
+	const run = (engine: ReturnType<typeof piEngineForSpec>) => runSubagent([], {
+		role: "researcher", engine, systemPrompt: "Offline fixture", prompt: "Do not dispatch", maxTurns: 1,
+		onUsage: () => { usage++; }, onAssistantMessage: () => { steps++; },
+	});
+	try {
+		await assert.rejects(run(piEngineForSpec({ provider: "chatgpt", id: model.id }, false)), /ChatGPT plan usage limit reached/);
+		assert.equal(requests.length, 0);
+		assert.equal(usage, 0); assert.equal(steps, 0);
+	} finally { leaseError = null; }
+	requests = []; responseEvents = [{ type: "error", code: "server_error", message: "scratch committed failure" }];
+	usage = 0; steps = 0;
+	try {
+		await assert.rejects(run(piEngineForSpec({ provider: "chatgpt", id: model.id }, false)), /ChatGPT request failed/);
+		assert.equal(requests.length, 1);
+		assert.equal(usage, 1); assert.equal(steps, 1);
+	} finally { responseEvents = []; }
 });
 
 test("account-offered GPT-6.2 models use the ChatGPT lease, not the configured API key", async () => {
