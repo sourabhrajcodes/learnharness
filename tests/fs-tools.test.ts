@@ -394,6 +394,22 @@ describe("grep (pi port)", () => {
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
+
+	it("normalizes CRLF but keeps lone CR as content, matching read's line numbers", async () => {
+		const root = await fs.mkdtemp(path.join(os.tmpdir(), "lh-fs-cr-"));
+		try {
+			const cr = path.join(root, "cr.txt");
+			const crlf = path.join(root, "crlf.txt");
+			await fs.writeFile(cr, "one\rtwo\rthree\n");
+			await fs.writeFile(crlf, "one\r\ntwo\r\nthree\r\n");
+			const crOut = await runText(grepTool, { pattern: "two", path: cr });
+			assert.equal(crOut, "cr.txt:1: one\rtwo\rthree", "lone CR stays on line 1");
+			const crlfOut = await runText(grepTool, { pattern: "two", path: crlf });
+			assert.equal(crlfOut, "crlf.txt:2: two", "CRLF still splits lines");
+		} finally {
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
 });
 
 describe("read (home-anchored re-port)", () => {
