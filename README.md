@@ -20,13 +20,13 @@ LearnHarness uses AI agents to plan and teach lessons from your current understa
 
 Instead of just giving you an explanation, it uses your answers and thinking to decide what you need next. Teaching builds understanding one reasoning step at a time. Practice makes it usable. A persistent knowledge graph carries it across sessions.
 
-> **Fork notes.** This fork carries **41 focused fixes**, each open upstream as a pull request (PRs #1546–#1587).
+> **Fork notes.** This fork carries **57 focused fixes**, each open upstream as a pull request (PRs #1546–#1607).
 >
-> **Windows x64 installer:** [v0.9.2-fixes release](https://github.com/sourabhrajcodes/learnharness/releases/tag/v0.9.2-fixes) — download `LearnHarness-0.9.2-x64-setup.exe` (unsigned; built from `main` by GitHub Actions run [50511851740](https://github.com/sourabhrajcodes/learnharness/actions/runs/50511851740)).
+> **Windows x64 installer:** [v0.9.2-fixes2 release](https://github.com/sourabhrajcodes/learnharness/releases/tag/v0.9.2-fixes2) — download `LearnHarness-0.9.2-x64-setup.exe` (unsigned; built from `main` by GitHub Actions).
 
 ## Fixes in this fork
 
-All 41 fixes are merged on this fork's `main`, each open upstream as a pull request:
+All 57 fixes are merged on this fork's `main`, each open upstream as a pull request:
 
 | PR | Fix |
 | --- | --- |
@@ -71,8 +71,24 @@ All 41 fixes are merged on this fork's `main`, each open upstream as a pull requ
 | [#1585](https://github.com/amosblomqvist/learnharness/pull/1585) | fix(tools): honor tool abort signals in web fetch and search |
 | [#1586](https://github.com/amosblomqvist/learnharness/pull/1586) | fix(fs): normalize local admin-share aliases in the path guard |
 | [#1587](https://github.com/amosblomqvist/learnharness/pull/1587) | fix(web): recognize PDF responses by final URL and content sniff |
+| [#1590](https://github.com/amosblomqvist/learnharness/pull/1590) | fix(grep): normalize only CRLF line endings |
+| [#1591](https://github.com/amosblomqvist/learnharness/pull/1591) | fix(tools): show limit notices only when results are truncated |
+| [#1592](https://github.com/amosblomqvist/learnharness/pull/1592) | fix(grep): honor glob when the path is a single file |
+| [#1593](https://github.com/amosblomqvist/learnharness/pull/1593) | fix(text): avoid splitting surrogate pairs when truncating |
+| [#1594](https://github.com/amosblomqvist/learnharness/pull/1594) | feat(dictation): add setting to hide the Dictate button |
+| [#1595](https://github.com/amosblomqvist/learnharness/pull/1595) | feat(quiz): add setting to require an explicit confidence choice |
+| [#1598](https://github.com/amosblomqvist/learnharness/pull/1598) | fix(settings): validate agent model overrides through the catalog |
+| [#1599](https://github.com/amosblomqvist/learnharness/pull/1599) | fix(scripts): canonicalize paths in build script guards |
+| [#1600](https://github.com/amosblomqvist/learnharness/pull/1600) | fix(server): apply the browser host guard to page routes |
+| [#1601](https://github.com/amosblomqvist/learnharness/pull/1601) | fix(prober): refuse probe_done after a same-turn question pose |
+| [#1602](https://github.com/amosblomqvist/learnharness/pull/1602) | fix(chatgpt): do not count usage for pre-dispatch refusals |
+| [#1603](https://github.com/amosblomqvist/learnharness/pull/1603) | fix(chatgpt): match provider error classes case-insensitively |
+| [#1604](https://github.com/amosblomqvist/learnharness/pull/1604) | fix(desktop): cap window expansion to the remaining work area |
+| [#1605](https://github.com/amosblomqvist/learnharness/pull/1605) | fix(desktop): block external redirects in the app window |
+| [#1606](https://github.com/amosblomqvist/learnharness/pull/1606) | fix(plugins): reject symlinked plugin agent stores and records |
+| [#1607](https://github.com/amosblomqvist/learnharness/pull/1607) | fix(plugins): reject symlinked inference usage ledgers |
 
-Focused suites, `npm run typecheck` and `npm run lint` pass locally. The combined Linux suite passes in WSL except two known load/environment flakes: `host-markdown`'s Shiki color assertion (also fails on clean `upstream/main` there) and a `plugin-highlight-code` grammar-load timeout (passes 11/11 standalone).
+Focused suites, `npm run typecheck` and `npm run lint` pass locally. GitHub Actions release gates (typecheck, full test suite, lint) and the Windows x64 packaging/smoke jobs pass on the `windows-2025` runner.
 
 ![LearnHarness teaching session](docs/assets/teaching-session.png)
 
