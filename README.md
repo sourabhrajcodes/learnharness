@@ -20,6 +20,20 @@ LearnHarness uses AI agents to plan and teach lessons from your current understa
 
 Instead of just giving you an explanation, it uses your answers and thinking to decide what you need next. Teaching builds understanding one reasoning step at a time. Practice makes it usable. A persistent knowledge graph carries it across sessions.
 
+> **Fork notes.** This fork carries three focused fixes, open upstream as pull requests: [#1546](https://github.com/amosblomqvist/learnharness/pull/1546) (escaped code fences), [#1547](https://github.com/amosblomqvist/learnharness/pull/1547) (Claude Code bridge path), and [#1548](https://github.com/amosblomqvist/learnharness/pull/1548) (PDF `pages: "all"`).
+
+## Fixes in this fork
+
+All three fixes are merged on this fork's `main`:
+
+| Fix | Files | Tests |
+| --- | --- | --- |
+| Escaped code fences with bare `"` decode as one JSON-string layer; quiz, copy and saved answers keep the original source. | `src/core/content-reader.ts`, `docs/tool-content-recovery.md` | `tests/escaped-code-recovery.test.tsx`, `tests/content-recovery.test.ts` |
+| The Claude Code tool bridge advertises `/bridge` instead of `/mcp`, avoiding endpoint-security rewrites of loopback responses. | `src/agent/claude-code/tool-bridge.ts` | `tests/claude-code-tool-bridge.test.ts`, `tests/claude-code-stream.test.ts` |
+| PDF reader: `pages: "all"` renders the first batch from page 1, and extraction counts only pages present in the delivered text. | `src/agent/subagents/pdf-reader.ts` | `tests/pdf-reader.test.ts`, `tests/pdf-ops.test.ts` |
+
+Focused suites and `npm run typecheck` / `npm run lint` pass locally.
+
 ![LearnHarness teaching session](docs/assets/teaching-session.png)
 
 ## How it works
