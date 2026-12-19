@@ -20,6 +20,7 @@
  */
 
 import { SEARCH_ENGINES, type SearchEngineId, type SearchHit, type SearchProvider, type SearchStatus } from "../core/search.ts";
+import { sliceSafe } from "../core/text.ts";
 import { keyValue } from "./keys.ts";
 import { effectiveSettings } from "./stores.ts";
 
@@ -49,10 +50,10 @@ export function tavilyProvider(apiKey: string, fetchFn: FetchLike = fetch): Sear
 				const body = await readSearchBody(resp, "Tavily", signal);
 				// Their error body is {detail: {error: "…"}} — surface the
 				// message when present, else the raw slice.
-				let detail = body.slice(0, 200);
+				let detail = sliceSafe(body, 200);
 				try {
 					const parsed = JSON.parse(body) as { detail?: { error?: string } };
-					if (parsed.detail?.error) detail = parsed.detail.error.slice(0, 200);
+					if (parsed.detail?.error) detail = sliceSafe(parsed.detail.error, 200);
 				} catch {
 					/* keep the raw slice */
 				}
@@ -89,7 +90,7 @@ export function braveProvider(apiKey: string, fetchFn: FetchLike = fetch): Searc
 			}, "Brave", signal);
 			if (!resp.ok) {
 				const body = await readSearchBody(resp, "Brave", signal);
-				throw new Error(`Brave search API ${resp.status}: ${body.slice(0, 200)}`);
+				throw new Error(`Brave search API ${resp.status}: ${sliceSafe(body, 200)}`);
 			}
 			const data = (await searchJson(resp, "Brave", signal)) as {
 				web?: { results?: Array<{ title?: string; url?: string; description?: string }> };
@@ -214,7 +215,7 @@ export function exaProvider(apiKey: string, fetchFn: FetchLike = fetch): SearchP
 				} catch { return []; }
 				const highlights = Array.isArray(row.highlights) ? row.highlights.filter((v): v is string => typeof v === "string").join(" ") : "";
 				const snippet = highlights || (typeof row.text === "string" ? row.text : "");
-				return [{ title: typeof row.title === "string" && row.title ? row.title : row.url, url: row.url, snippet: snippet.replace(/\s+/g, " ").trim().slice(0, 500) }];
+				return [{ title: typeof row.title === "string" && row.title ? row.title : row.url, url: row.url, snippet: sliceSafe(snippet.replace(/\s+/g, " ").trim(), 500) }];
 			});
 		},
 	};
@@ -386,7 +387,7 @@ export function deepseekSearchProvider(
 				const fallback = typeof row.summary === "string" && row.summary.trim() ? row.summary : undefined;
 				const [hit] = searchHit(row.title, row.url, primary ?? fallback ?? "");
 				if (!hit) continue;
-				hits.push({ ...hit, title: hit.title.slice(0, DEEPSEEK_MAX_TITLE_CHARS) });
+				hits.push({ ...hit, title: sliceSafe(hit.title, DEEPSEEK_MAX_TITLE_CHARS) });
 				if (hits.length === limit) break;
 			}
 			if (hits.length === 0) throw new Error("DeepSeek search API returned an invalid response");
@@ -405,7 +406,7 @@ function searchHit(title: unknown, url: unknown, snippet: unknown): SearchHit[] 
 	return [{
 		title: typeof title === "string" && title ? title : url,
 		url,
-		snippet: typeof snippet === "string" ? snippet.replace(/\s+/g, " ").trim().slice(0, 500) : "",
+		snippet: typeof snippet === "string" ? sliceSafe(snippet.replace(/\s+/g, " ").trim(), 500) : "",
 	}];
 }
 
