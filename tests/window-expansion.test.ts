@@ -85,11 +85,13 @@ it("caps expansion to the remaining work area right of the window and never shri
 	// 616 CSS * 1.5 + 8 frame inset = 932, capped to 1440 - 760 = 680.
 	expandAppWindow(primary.event, 616, primary.deps);
 	assert.deepEqual(primary.changes, [{ ...rightBounds, width: 680 }]);
-	assert.ok(primary.changes[0].x + primary.changes[0].width <= 1440);
+	const first = primary.changes[0]!;
+	assert.ok(first.x + first.width <= 1440);
 	const shifted = setup(rightBounds, { x: 200, y: 0, width: 1300, height: 900 });
 	expandAppWindow(shifted.event, 616, shifted.deps);
 	assert.deepEqual(shifted.changes, [{ ...rightBounds, width: 740 }], "work area's own x offset is honored");
-	assert.equal(shifted.changes[0].x + shifted.changes[0].width, 1500);
+	const moved = shifted.changes[0]!;
+	assert.equal(moved.x + moved.width, 1500);
 	const wide = setup({ ...rightBounds, width: 900 }, { x: 0, y: 0, width: 1440, height: 900 });
 	expandAppWindow(wide.event, 616, wide.deps);
 	assert.deepEqual(wide.changes, [], "remaining space narrower than current width never shrinks the window");
